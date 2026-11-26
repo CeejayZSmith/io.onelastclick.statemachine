@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OneLastClick.StateMachine.Metadata;
+
+namespace OneLastClick.StateMachine
+{
+    public class StateMachineBlueprint : StateMachineBlueprint<NoData, NoContext, NoConfig>
+    {
+        public StateMachineBlueprint(Type startStateType, Dictionary<Type, BaseState<NoData, NoContext, NoConfig>> states, Dictionary<Type, List<BaseStateTransition<NoData, NoContext, NoConfig>>> transitions) : base(startStateType, states, transitions)
+        {
+        }
+    }
+    
+    public class StateMachineBlueprint<TData, TContext, TConfig> where TData : struct
+    {
+        public const int DefaultMaxInstantIterationsPerTick = 10;
+        
+        private readonly Dictionary<Type, BaseState<TData, TContext, TConfig>> _states;
+        private readonly Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> _transitions;
+        private readonly Type _startStateType = null;
+
+        public StateMachineMetadata Metadata { get; }
+        public int MaxInstantIterationsPerTick { get; }
+        public Type StartStateType => _startStateType;
+        public IReadOnlyDictionary<Type, BaseState<TData, TContext, TConfig>> States => _states;
+        public IEnumerable<BaseStateTransition<TData, TContext, TConfig>> Transitions => _transitions.Values.SelectMany(transitions => transitions);
+
+        public StateMachineBlueprint(Type startStateType, Dictionary<Type, BaseState<TData, TContext, TConfig>> states, Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> transitions, int maxInstantIterationsPerTick = DefaultMaxInstantIterationsPerTick)
+            : this(startStateType, states, transitions, null, maxInstantIterationsPerTick)
+        {
+        }
+
+        public StateMachineBlueprint(Type startStateType, Dictionary<Type, BaseState<TData, TContext, TConfig>> states, Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> transitions, StateMachineMetadata metadata, int maxInstantIterationsPerTick = DefaultMaxInstantIterationsPerTick)
+        {
+            if (startStateType == null)
+            {
+                throw new ArgumentNullException(nameof(startStateType));
+            }
+
+            if (states == null)
+            {
+                throw new ArgumentNullException(nameof(states));
+            }
+
+            if (states.ContainsKey(startStateType) == false)
+            {
+                throw new InvalidOperationException($"Start state {startStateType} does not exist in the provided states.");
+            }
+
+            if (maxInstantIterationsPerTick <= 0)
+            {
+                throw new ArgumentException($"Max Instant Iterations Per Tick should not be lower than 1");
+            }
+
+            _startStateType = startStateType;
+            _states = states;
+            _transitions = transitions;
+            Metadata = metadata ?? new StateMachineMetadata();
+            MaxInstantIterationsPerTick = maxInstantIterationsPerTick;
+        }
+
+        public IEnumerable<BaseStateTransition<TData, TContext, TConfig>> GetTransitionsFrom(Type stateType)
+        {
+            if (stateType != null && _transitions.TryGetValue(stateType, out List<BaseStateTransition<TData, TContext, TConfig>> transitions))
+            {
+                return transitions;
+            }
+
+            return Enumerable.Empty<BaseStateTransition<TData, TContext, TConfig>>();
+        }
+
+        public BaseState<TData, TContext, TConfig> GetState(Type type)
+        {
+            return _states[type];
+        }
+
+        public bool TryAnyTransitions(Type currentState, in TData data, in TContext context, in TConfig config, out BaseStateTransition<TData, TContext, TConfig> outTransition)
+        {
+            if (_transitions.TryGetValue(currentState, out List<BaseStateTransition<TData, TContext, TConfig>> transitions) == false)
+            {
+                outTransition = default;
+                return false;
+            }
+            
+            foreach (var transition in transitions)
+            {
+                if (transition.InState == currentState && transition.CanTransition(in data, in context, in config) == true)
+                {
+                    outTransition = transition;
+                    return true;
+                }
+            }
+
+            outTransition = default;
+            return false;
+        }
+    }
+}

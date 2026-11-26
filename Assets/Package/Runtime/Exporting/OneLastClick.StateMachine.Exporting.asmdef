@@ -1,0 +1,16 @@
+{
+    "name": "OneLastClick.StateMachine.Exporting",
+    "rootNamespace": "OneLastClick.StateMachine",
+    "references": [
+        "OneLastClick.StateMachine.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

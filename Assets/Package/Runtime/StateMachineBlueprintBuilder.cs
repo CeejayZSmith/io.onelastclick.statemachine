@@ -5,17 +5,21 @@ using UnityEngine;
 
 namespace OneLastClick.StateMachine
 {
-    public class StateMachineBuilder : StateMachineBuilder<NoData, NoContext, NoConfig>
+    public class StateMachineBlueprintBuilder : StateMachineBlueprintBuilder<NoData, NoContext, NoConfig>
     {
+        public new StateMachineBlueprint Build()
+        {
+            return new StateMachineBlueprint(_startStateType, _states, _transitions, _metadata);
+        }
     }
     
-    public class StateMachineBuilder<TData, TContext, TConfig> where TData : struct
+    public class StateMachineBlueprintBuilder<TData, TContext, TConfig> where TData : struct
     {
-        private readonly Dictionary<Type, BaseState<TData, TContext, TConfig>> _states = new();
-        private readonly Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> _transitions = new();
-        private readonly StateMachineMetadata _metadata = new();
+        protected readonly Dictionary<Type, BaseState<TData, TContext, TConfig>> _states = new();
+        protected readonly Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> _transitions = new();
+        protected readonly StateMachineMetadata _metadata = new();
 
-        private Type _startStateType = null;
+        protected Type _startStateType = null;
 
         public StateMachineBlueprint<TData, TContext, TConfig> Build()
         {

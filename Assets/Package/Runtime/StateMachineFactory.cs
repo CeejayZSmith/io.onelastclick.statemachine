@@ -6,5 +6,10 @@ namespace OneLastClick.StateMachine
         {
             return new StateMachineInstance<TData, TContext, TConfig>(stateMachine, data, context, config);
         }
+        
+        public static StateMachineInstance CreateInstance(StateMachineBlueprint stateMachine)
+        {
+            return new StateMachineInstance(stateMachine);
+        }
     }
 }

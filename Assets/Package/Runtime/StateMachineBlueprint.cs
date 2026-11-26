@@ -10,6 +10,10 @@ namespace OneLastClick.StateMachine
         public StateMachineBlueprint(Type startStateType, Dictionary<Type, BaseState<NoData, NoContext, NoConfig>> states, Dictionary<Type, List<BaseStateTransition<NoData, NoContext, NoConfig>>> transitions) : base(startStateType, states, transitions)
         {
         }
+        
+        public StateMachineBlueprint(Type startStateType, Dictionary<Type, BaseState<NoData, NoContext, NoConfig>> states, Dictionary<Type, List<BaseStateTransition<NoData, NoContext, NoConfig>>> transitions, StateMachineMetadata metadata) : base(startStateType, states, transitions, metadata)
+        {
+        }
     }
     
     public class StateMachineBlueprint<TData, TContext, TConfig> where TData : struct

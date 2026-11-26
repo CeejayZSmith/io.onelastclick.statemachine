@@ -5,6 +5,13 @@ using UnityEngine;
 
 namespace OneLastClick.StateMachine
 {
+    public class StateMachineInstance : StateMachineInstance<NoData, NoContext, NoConfig>
+    {
+        public StateMachineInstance(StateMachineBlueprint<NoData, NoContext, NoConfig> stateMachine) : base(stateMachine, default, default, default)
+        {
+        }
+    }
+    
     public class StateMachineInstance<TData, TContext, TConfig> where TData : struct
     {
         public delegate void StateChangedEventHandler(Type fromState, Type toState);

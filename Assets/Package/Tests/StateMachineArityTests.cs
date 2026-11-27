@@ -7,21 +7,6 @@ namespace OneLastClick.StateMachine.Tests
 {
     public class StateMachineArityTests
     {
-        private struct Counter
-        {
-            public int Value;
-        }
-
-        private class RefContext
-        {
-            public int Seen;
-        }
-
-        private class SharedConfig
-        {
-            public int Increment;
-        }
-
         private class DataStateA : State<Counter>
         {
             public int EnterCount;
@@ -126,7 +111,7 @@ namespace OneLastClick.StateMachine.Tests
 
             Type fromState = null;
             Type toState = null;
-            instance.OnChangedStateEvent += (from, to) =>
+            instance.StateChanged += (from, to) =>
             {
                 fromState = from;
                 toState = to;

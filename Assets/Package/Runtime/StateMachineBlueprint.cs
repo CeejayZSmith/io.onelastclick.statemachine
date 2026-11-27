@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using OneLastClick.StateMachine.Metadata;
 
 namespace OneLastClick.StateMachine
@@ -44,13 +43,14 @@ namespace OneLastClick.StateMachine
         
         private readonly Dictionary<Type, BaseState<TData, TContext, TConfig>> _states;
         private readonly Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> _transitions;
+        private readonly List<BaseStateTransition<TData, TContext, TConfig>> _allTransitions;
         private readonly Type _startStateType = null;
 
         public StateMachineMetadata Metadata { get; }
         public int MaxInstantIterationsPerTick { get; }
         public Type StartStateType => _startStateType;
         public IReadOnlyDictionary<Type, BaseState<TData, TContext, TConfig>> States => _states;
-        public IEnumerable<BaseStateTransition<TData, TContext, TConfig>> Transitions => _transitions.Values.SelectMany(transitions => transitions);
+        public IReadOnlyList<BaseStateTransition<TData, TContext, TConfig>> Transitions => _allTransitions;
 
         public StateMachineBlueprint(Type startStateType, Dictionary<Type, BaseState<TData, TContext, TConfig>> states, Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> transitions, int maxInstantIterationsPerTick = DefaultMaxInstantIterationsPerTick)
             : this(startStateType, states, transitions, null, maxInstantIterationsPerTick)
@@ -69,6 +69,11 @@ namespace OneLastClick.StateMachine
                 throw new ArgumentNullException(nameof(states));
             }
 
+            if (transitions == null)
+            {
+                throw new ArgumentNullException(nameof(transitions));
+            }
+
             if (states.ContainsKey(startStateType) == false)
             {
                 throw new InvalidOperationException($"Start state {startStateType} does not exist in the provided states.");
@@ -80,20 +85,27 @@ namespace OneLastClick.StateMachine
             }
 
             _startStateType = startStateType;
-            _states = states;
-            _transitions = transitions;
+            _states = new Dictionary<Type, BaseState<TData, TContext, TConfig>>(states);
+            _transitions = new Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>>(transitions.Count);
+            _allTransitions = new List<BaseStateTransition<TData, TContext, TConfig>>();
+            foreach (KeyValuePair<Type, List<BaseStateTransition<TData, TContext, TConfig>>> pair in transitions)
+            {
+                _transitions.Add(pair.Key, new List<BaseStateTransition<TData, TContext, TConfig>>(pair.Value));
+                _allTransitions.AddRange(pair.Value);
+            }
+
             Metadata = metadata ?? new StateMachineMetadata();
             MaxInstantIterationsPerTick = maxInstantIterationsPerTick;
         }
 
-        public IEnumerable<BaseStateTransition<TData, TContext, TConfig>> GetTransitionsFrom(Type stateType)
+        public IReadOnlyList<BaseStateTransition<TData, TContext, TConfig>> GetTransitionsFrom(Type stateType)
         {
             if (stateType != null && _transitions.TryGetValue(stateType, out List<BaseStateTransition<TData, TContext, TConfig>> transitions))
             {
                 return transitions;
             }
 
-            return Enumerable.Empty<BaseStateTransition<TData, TContext, TConfig>>();
+            return Array.Empty<BaseStateTransition<TData, TContext, TConfig>>();
         }
 
         public BaseState<TData, TContext, TConfig> GetState(Type type)
@@ -111,7 +123,7 @@ namespace OneLastClick.StateMachine
             
             foreach (var transition in transitions)
             {
-                if (transition.InState == currentState && transition.CanTransition(in data, in context, in config) == true)
+                if (transition.CanTransition(in data, in context, in config) == true)
                 {
                     outTransition = transition;
                     return true;

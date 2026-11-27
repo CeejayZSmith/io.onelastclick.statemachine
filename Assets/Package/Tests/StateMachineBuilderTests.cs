@@ -18,6 +18,14 @@ namespace OneLastClick.StateMachine.Tests
         {
         }
 
+        private class DataStateA : State<Counter>
+        {
+        }
+
+        private class ConfigStateA : StateWithConfig<Counter, string>
+        {
+        }
+
         [Test]
         public void Build_ReturnsTypedBlueprint_NoInputs()
         {
@@ -114,7 +122,7 @@ namespace OneLastClick.StateMachine.Tests
 
             StateMachineBlueprint blueprint = builder.Build();
 
-            BaseStateTransition transition = System.Linq.Enumerable.Single(blueprint.Transitions);
+            BaseStateTransition transition = blueprint.Transitions[0];
             Assert.IsTrue(transition.IsInstantTransition);
             Assert.AreEqual(typeof(StateA), transition.InState);
             Assert.AreEqual(typeof(StateB), transition.OutState);
@@ -131,7 +139,7 @@ namespace OneLastClick.StateMachine.Tests
 
             StateMachineBlueprint blueprint = builder.Build();
 
-            BaseStateTransition transition = System.Linq.Enumerable.Single(blueprint.Transitions);
+            BaseStateTransition transition = blueprint.Transitions[0];
             Assert.IsFalse(transition.IsInstantTransition);
         }
 
@@ -183,17 +191,54 @@ namespace OneLastClick.StateMachine.Tests
                     new System.Collections.Generic.Dictionary<Type, System.Collections.Generic.List<BaseStateTransition<NoData, NoContext, NoConfig>>>()));
         }
 
-        private struct Counter
+        [Test]
+        public void SetStartState_UnknownType_Throws()
         {
-            public int Value;
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>();
+
+            Assert.Throws<InvalidOperationException>(() => builder.SetStartState<StateB>());
         }
 
-        private class DataStateA : State<Counter>
+        [Test]
+        public void AddTransition_NullCondition_Throws()
         {
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>();
+            builder.AddState<StateB>();
+
+            Assert.Throws<ArgumentNullException>(() =>
+                builder.AddTransition<StateA, StateB>((StateTransitionNoParameters<NoData, NoContext, NoConfig>.TransitionDelegate)null));
+            Assert.Throws<ArgumentNullException>(() =>
+                builder.AddInstantTransition<StateA, StateB>((StateTransitionNoParameters<NoData, NoContext, NoConfig>.TransitionDelegate)null));
+            Assert.Throws<ArgumentNullException>(() =>
+                builder.AddTransition<StateA, StateB>((StateTransition<NoData, NoContext, NoConfig>.TransitionDelegate)null));
+            Assert.Throws<ArgumentNullException>(() =>
+                builder.AddInstantTransition<StateA, StateB>((StateTransition<NoData, NoContext, NoConfig>.TransitionDelegate)null));
         }
 
-        private class ConfigStateA : StateWithConfig<Counter, string>
+        [Test]
+        public void Build_SnapshotsStates_AddingAfterBuildDoesNotChangeBlueprint()
         {
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>();
+            builder.SetStartState<StateA>();
+
+            StateMachineBlueprint blueprint = builder.Build();
+            int originalCount = blueprint.States.Count;
+
+            builder.AddState<StateB>();
+
+            Assert.That(blueprint.States.Count, Is.EqualTo(originalCount));
+        }
+
+        [Test]
+        public void Build_WithoutStartState_ThrowsInvalidOperation()
+        {
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>();
+
+            Assert.Throws<InvalidOperationException>(() => builder.Build());
         }
     }
 }

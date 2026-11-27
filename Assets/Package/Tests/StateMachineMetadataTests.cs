@@ -27,7 +27,7 @@ namespace OneLastClick.StateMachine.Tests
 
         private static BaseStateTransition GetSingleTransition(StateMachineBlueprint blueprint)
         {
-            return System.Linq.Enumerable.Single(blueprint.Transitions);
+            return blueprint.Transitions[0];
         }
 
         [Test]

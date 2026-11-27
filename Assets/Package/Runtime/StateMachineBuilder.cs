@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using OneLastClick.StateMachine.Metadata;
-using UnityEngine;
 
 namespace OneLastClick.StateMachine
 {
@@ -9,6 +8,7 @@ namespace OneLastClick.StateMachine
     {
         public new StateMachineBlueprint Build()
         {
+            EnsureStartStateSet();
             return new StateMachineBlueprint(_startStateType, _states, _transitions, _metadata);
         }
     }
@@ -17,6 +17,7 @@ namespace OneLastClick.StateMachine
     {
         public new StateMachineBlueprint<TData> Build()
         {
+            EnsureStartStateSet();
             return new StateMachineBlueprint<TData>(_startStateType, _states, _transitions, _metadata);
         }
     }
@@ -25,6 +26,7 @@ namespace OneLastClick.StateMachine
     {
         public new StateMachineBlueprintWithConfig<TData, TConfig> Build()
         {
+            EnsureStartStateSet();
             return new StateMachineBlueprintWithConfig<TData, TConfig>(_startStateType, _states, _transitions, _metadata);
         }
     }
@@ -39,7 +41,16 @@ namespace OneLastClick.StateMachine
 
         public StateMachineBlueprint<TData, TContext, TConfig> Build()
         {
+            EnsureStartStateSet();
             return new StateMachineBlueprint<TData, TContext, TConfig>(_startStateType, _states, _transitions, _metadata);
+        }
+
+        protected void EnsureStartStateSet()
+        {
+            if (_startStateType == null)
+            {
+                throw new InvalidOperationException("No start state has been set. Call SetStartState before Build.");
+            }
         }
 
         public StateMetadataBuilder AddState<T>() where T : BaseState<TData, TContext, TConfig>, new()
@@ -74,8 +85,12 @@ namespace OneLastClick.StateMachine
 
         private void SetStartState(Type type)
         {
-            Debug.Assert(type != null, nameof(type) + " != null");
-            Debug.Assert(_states.ContainsKey(type), "Requested type is not in state machine states.");
+            if (_states.ContainsKey(type) == false)
+            {
+                throw new InvalidOperationException(
+                    $"Start state {type} has not been added to this state machine. Add it with AddState before calling SetStartState.");
+            }
+
             _startStateType = type;
         }
         

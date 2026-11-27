@@ -30,7 +30,7 @@ namespace OneLastClick.StateMachine
     {
         public delegate void StateChangedEventHandler(Type fromState, Type toState);
         
-        public event StateChangedEventHandler OnChangedStateEvent;
+        public event StateChangedEventHandler StateChanged;
         public Type CurrentStateType => _currentStateType;
 
         public bool ExceededMaxInstantTransitions { get; private set; }
@@ -65,7 +65,9 @@ namespace OneLastClick.StateMachine
             ref TData data = ref _data;
             TContext context = _context;
             TConfig config = _config;
-            
+
+            ExceededMaxInstantTransitions = false;
+
             BaseState<TData, TContext, TConfig> currentState = _stateMachine.GetState(_currentStateType);
             
             if (_ranInitialEnter == false)
@@ -82,15 +84,14 @@ namespace OneLastClick.StateMachine
 
             do
             {
-                Type currentType = currentState.GetType();
                 currentState.OnLogic(ref data, in context, in config);
 
-                if (_stateMachine.TryAnyTransitions(currentType, in data, in context, in config, out var transition) == false)
+                if (_stateMachine.TryAnyTransitions(_currentStateType, in data, in context, in config, out var transition) == false)
                 {
                     break;
                 }
 
-                MoveToNewState(currentState, transition.OutState, ref data, in context, in config);
+                MoveToNewState(transition.OutState, ref data, in context, in config);
                 if (transition.IsInstantTransition == false)
                 {
                     break;
@@ -103,13 +104,14 @@ namespace OneLastClick.StateMachine
                 {
                     ExceededMaxInstantTransitions = true;
                     LastInstantTransitionFrame = Time.frameCount;
-                    LastInstantTransitionCount = transitions;
                     LogExceededInstantTransitions(maxInstantTransitions);
                     break;
                 }
 
                 currentState = _stateMachine.GetState(_currentStateType);
             } while (true);
+
+            LastInstantTransitionCount = transitions;
         }
 
         private void LogExceededInstantTransitions(int maxInstantTransitions)
@@ -132,16 +134,17 @@ namespace OneLastClick.StateMachine
                 $"path: {pathBuilder}.");
         }
 
-        private void MoveToNewState(BaseState<TData, TContext, TConfig> fromState, Type newStateType, ref TData data, in TContext context, in TConfig config)
+        private void MoveToNewState(Type newStateType, ref TData data, in TContext context, in TConfig config)
         {
             Type fromStateType = _currentStateType;
+            BaseState<TData, TContext, TConfig> fromState = _stateMachine.GetState(fromStateType);
             BaseState<TData, TContext, TConfig> newState = _stateMachine.GetState(newStateType);
 
             fromState.OnExit(ref data, in context, in config);
             _currentStateType = newStateType;
             newState.OnEnter(ref data, in context, in config);
 
-            OnChangedStateEvent?.Invoke(fromStateType, newStateType);
+            StateChanged?.Invoke(fromStateType, newStateType);
         }
     }
 }

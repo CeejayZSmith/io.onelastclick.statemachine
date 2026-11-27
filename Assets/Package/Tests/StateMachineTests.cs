@@ -158,7 +158,7 @@ namespace OneLastClick.StateMachine.Tests
 
             Type fromState = null;
             Type toState = null;
-            instance.OnChangedStateEvent += (from, to) =>
+            instance.StateChanged += (from, to) =>
             {
                 fromState = from;
                 toState = to;
@@ -189,7 +189,7 @@ namespace OneLastClick.StateMachine.Tests
 
             Assert.AreEqual(2, blueprint.States.Count);
             CollectionAssert.AreEquivalent(new[] { typeof(StateA), typeof(StateB) }, blueprint.States.Keys);
-            Assert.AreEqual(1, System.Linq.Enumerable.Count(blueprint.Transitions));
+            Assert.AreEqual(1, blueprint.Transitions.Count);
         }
 
         [Test]

@@ -15,13 +15,8 @@ namespace OneLastClick.StateMachine.Metadata
                 throw new ArgumentNullException(nameof(stateType));
             }
 
-            if(_states.TryGetValue(stateType, out StateMetadata metadata) == false)
-            {
-                metadata = new StateMetadata();
-            }
-
-            metadata.Description = description;
-            _states[stateType] = metadata;
+            _states.TryGetValue(stateType, out StateMetadata metadata);
+            _states[stateType] = new StateMetadata(metadata.Name, description);
         }
 
         public void SetName(Type stateType, string name)
@@ -31,13 +26,8 @@ namespace OneLastClick.StateMachine.Metadata
                 throw new ArgumentNullException(nameof(stateType));
             }
 
-            if(_states.TryGetValue(stateType, out StateMetadata metadata) == false)
-            {
-                metadata = new StateMetadata();
-            }
-
-            metadata.Name = name;
-            _states[stateType] = metadata;
+            _states.TryGetValue(stateType, out StateMetadata metadata);
+            _states[stateType] = new StateMetadata(name, metadata.Description);
         }
         
         public void SetDescription(BaseStateTransition transition, string description)
@@ -47,13 +37,8 @@ namespace OneLastClick.StateMachine.Metadata
                 throw new ArgumentNullException(nameof(transition));
             }
 
-            if(_transitions.TryGetValue(transition, out TransitionMetadata metadata) == false)
-            {
-                metadata = new TransitionMetadata();
-            }
-
-            metadata.Description = description;
-            _transitions[transition] = metadata;
+            _transitions.TryGetValue(transition, out TransitionMetadata metadata);
+            _transitions[transition] = new TransitionMetadata(metadata.Name, description);
         }
 
         public void SetName(BaseStateTransition transition, string name)
@@ -63,13 +48,8 @@ namespace OneLastClick.StateMachine.Metadata
                 throw new ArgumentNullException(nameof(transition));
             }
 
-            if(_transitions.TryGetValue(transition, out TransitionMetadata metadata) == false)
-            {
-                metadata = new TransitionMetadata();
-            }
-
-            metadata.Name = name;
-            _transitions[transition] = metadata;
+            _transitions.TryGetValue(transition, out TransitionMetadata metadata);
+            _transitions[transition] = new TransitionMetadata(name, metadata.Description);
         }
 
         public bool TryGetState(Type stateType, out StateMetadata metadata)

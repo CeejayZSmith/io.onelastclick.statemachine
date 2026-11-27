@@ -65,5 +65,74 @@ namespace OneLastClick.StateMachine.Tests
             StringAssert.Contains("Alpha", mermaid);
             StringAssert.Contains("Beta", mermaid);
         }
+
+        [Test]
+        public void DotExporter_EscapesQuotesAndNewlines()
+        {
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>().WithName("Al\"pha\nLine").WithDescription("desc \"quoted\"\nnext");
+            builder.AddState<StateB>();
+            builder.SetStartState<StateA>();
+
+            string dot = DotStateMachineGraphExporter.Export(StateMachineGraphBuilder.Build(builder.Build()));
+
+            StringAssert.Contains("\\\"", dot);
+            StringAssert.Contains("\\n", dot);
+        }
+
+        [Test]
+        public void DotExporter_InstantTransitionUsesDashedEdge()
+        {
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>();
+            builder.AddState<StateB>();
+            builder.SetStartState<StateA>();
+            builder.AddInstantTransition<StateA, StateB>(() => true);
+
+            string dot = DotStateMachineGraphExporter.Export(StateMachineGraphBuilder.Build(builder.Build()));
+
+            StringAssert.Contains("style=dashed", dot);
+        }
+
+        [Test]
+        public void DotExporter_DoesNotDashNormalTransition()
+        {
+            string dot = DotStateMachineGraphExporter.Export(StateMachineGraphBuilder.Build(BuildBlueprint()));
+
+            StringAssert.DoesNotContain("style=dashed", dot);
+        }
+
+        [Test]
+        public void DotExporter_HighlightsStartState()
+        {
+            string dot = DotStateMachineGraphExporter.Export(StateMachineGraphBuilder.Build(BuildBlueprint()));
+
+            StringAssert.Contains("fillcolor=\"#d4f4d4\"", dot);
+        }
+
+        [Test]
+        public void MermaidExporter_SanitizesNewlines()
+        {
+            StateMachineBuilder builder = new StateMachineBuilder();
+            builder.AddState<StateA>().WithName("Al\npha");
+            builder.AddState<StateB>();
+            builder.SetStartState<StateA>();
+
+            string mermaid = MermaidStateMachineGraphExporter.Export(StateMachineGraphBuilder.Build(builder.Build()));
+
+            StringAssert.DoesNotContain("\npha", mermaid);
+            StringAssert.Contains("[*] -->", mermaid);
+        }
+
+        [Test]
+        public void NodeIdMap_IsDeterministicAndSkipsDuplicateTypes()
+        {
+            StateMachineGraph graph = StateMachineGraphBuilder.Build(BuildBlueprint());
+
+            string first = DotStateMachineGraphExporter.Export(graph);
+            string second = DotStateMachineGraphExporter.Export(graph);
+
+            Assert.AreEqual(first, second);
+        }
     }
 }

@@ -17,7 +17,7 @@ namespace OneLastClick.StateMachine
 
     public abstract class BaseStateMachineInstanceMonoBehaviour<TData, TContext, TConfig> : BaseStateMachineInstanceMonoBehaviour where TData : struct
     {
-        public event StateMachine<TData, TContext, TConfig>.StateChangedEventHandler OnChangedStateEvent;
+        public event StateMachine<TData, TContext, TConfig>.StateChangedEventHandler StateChanged;
         
         private StateMachine<TData, TContext, TConfig> _stateMachineInstance;
         protected abstract TContext CreateInitialContext();
@@ -30,17 +30,17 @@ namespace OneLastClick.StateMachine
         protected TContext Context => _stateMachineInstance.Context;
         protected TConfig Config => _stateMachineInstance.Config;
         
-        public override Type CurrentStateType => _stateMachineInstance.CurrentStateType;
+        public override Type CurrentStateType => _stateMachineInstance?.CurrentStateType;
         
         protected virtual void Awake()
         {
             _stateMachineInstance = CreateInternalStateMachineInstance();
-            _stateMachineInstance.OnChangedStateEvent += HandleStateChanged;
+            _stateMachineInstance.StateChanged += HandleStateChanged;
         }
 
         private void HandleStateChanged(Type fromState, Type toState)
         {
-            OnChangedStateEvent?.Invoke(fromState, toState);
+            StateChanged?.Invoke(fromState, toState);
         }
 
         private StateMachine<TData, TContext, TConfig> CreateInternalStateMachineInstance()
@@ -57,8 +57,13 @@ namespace OneLastClick.StateMachine
             OnLogic();
         }
 
-        private void OnLogic()
+        protected virtual void OnLogic()
         {
+            if (_stateMachineInstance == null)
+            {
+                return;
+            }
+
             ref TData data = ref _stateMachineInstance.Data;
             TContext context = _stateMachineInstance.Context;
             TConfig config = _stateMachineInstance.Config;
@@ -78,8 +83,11 @@ namespace OneLastClick.StateMachine
 
         protected virtual void OnDestroy()
         {
-            _stateMachineInstance.OnChangedStateEvent -= HandleStateChanged;
-            _stateMachineInstance = null;
+            if (_stateMachineInstance != null)
+            {
+                _stateMachineInstance.StateChanged -= HandleStateChanged;
+                _stateMachineInstance = null;
+            }
         }
     }
 }

@@ -5,14 +5,28 @@ using UnityEngine;
 
 namespace OneLastClick.StateMachine
 {
-    public class StateMachineInstance : StateMachineInstance<NoData, NoContext, NoConfig>
+    public class StateMachine : StateMachine<NoData, NoContext, NoConfig>
     {
-        public StateMachineInstance(StateMachineBlueprint<NoData, NoContext, NoConfig> stateMachine) : base(stateMachine, default, default, default)
+        public StateMachine(StateMachineBlueprint stateMachine) : base(stateMachine, default, default, default)
         {
         }
     }
-    
-    public class StateMachineInstance<TData, TContext, TConfig> where TData : struct
+
+    public class StateMachine<TData> : StateMachine<TData, NoContext, NoConfig> where TData : struct
+    {
+        public StateMachine(StateMachineBlueprint<TData> stateMachine, TData data) : base(stateMachine, data, default, default)
+        {
+        }
+    }
+
+    public class StateMachineWithConfig<TData, TConfig> : StateMachine<TData, NoContext, TConfig> where TData : struct
+    {
+        public StateMachineWithConfig(StateMachineBlueprintWithConfig<TData, TConfig> stateMachine, TData data, TConfig config) : base(stateMachine, data, default, config)
+        {
+        }
+    }
+
+    public class StateMachine<TData, TContext, TConfig> where TData : struct
     {
         public delegate void StateChangedEventHandler(Type fromState, Type toState);
         
@@ -37,7 +51,7 @@ namespace OneLastClick.StateMachine
         private bool _ranInitialEnter;
         private readonly List<Type> _lastInstantTransitionPath = new List<Type>();
 
-        public StateMachineInstance(StateMachineBlueprint<TData, TContext, TConfig> stateMachine, TData data, TContext context, TConfig config)
+        public StateMachine(StateMachineBlueprint<TData, TContext, TConfig> stateMachine, TData data, TContext context, TConfig config)
         {
             _stateMachine = stateMachine;
             _data = data;
@@ -112,7 +126,7 @@ namespace OneLastClick.StateMachine
             }
 
             Debug.LogError(
-                $"[{nameof(StateMachineInstance<TData, TContext, TConfig>)}] Exceeded max instant transitions ({maxInstantTransitions}) on frame {LastInstantTransitionFrame}. " +
+                $"[{nameof(StateMachine<TData, TContext, TConfig>)}] Exceeded max instant transitions ({maxInstantTransitions}) on frame {LastInstantTransitionFrame}. " +
                 $"This likely indicates an infinite loop of instant transitions. " +
                 $"Start state: {_stateMachine.StartStateType?.Name}, " +
                 $"path: {pathBuilder}.");

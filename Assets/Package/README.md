@@ -5,7 +5,13 @@ Define states and transitions once as a reusable blueprint, then run cheap per-i
 
 ## Overview
 
-`OneLastClick.StateMachine` lets you describe a state machine as an immutable `StateMachineBlueprint` and drive it either from a `MonoBehaviour` (`BaseStateMachineInstanceMonoBehaviour`) or manually with `StateMachineFactory` and `StateMachineInstance`. States receive a mutable `struct` of data by `ref`, reducing allocations.
+`OneLastClick.StateMachine` lets you describe a state machine as an immutable blueprint and drive it either from a `MonoBehaviour` (`BaseStateMachineInstanceMonoBehaviour`) or manually with `StateMachineFactory`. States receive a mutable `struct` of data by `ref`, reducing allocations.
+
+The three type parameters map to three distinct roles:
+
+- **`TData`** — per-instance mutable data that changes over time (passed by `ref`).
+- **`TContext`** — per-instance references that do not change (e.g. a `Rigidbody` or other component).
+- **`TConfig`** — configuration intended to be shared between many instances.
 
 ## Features
 
@@ -15,7 +21,20 @@ Define states and transitions once as a reusable blueprint, then run cheap per-i
 - 🎮 **MonoBehaviour integration** via `BaseStateMachineInstanceMonoBehaviour<TData, TContext, TConfig>`.
 - 📤 **Graph exporting** to **DOT** and **Mermaid** for visualising your state machine.
 
-### Example
+## Available shapes
+
+Ergonomic variants are provided for the common combinations. Each has a matching runtime, blueprint, and builder:
+
+| Shape | Runtime | Blueprint | Builder |
+|---|---|---|---|
+| No inputs | `StateMachine` | `StateMachineBlueprint` | `StateMachineBuilder` |
+| Data | `StateMachine<TData>` | `StateMachineBlueprint<TData>` | `StateMachineBuilder<TData>` |
+| Data + Config | `StateMachineWithConfig<TData, TConfig>` | `StateMachineBlueprintWithConfig<TData, TConfig>` | `StateMachineWithConfigBuilder<TData, TConfig>` |
+| Full | `StateMachine<TData, TContext, TConfig>` | `StateMachineBlueprint<TData, TContext, TConfig>` | `StateMachineBuilder<TData, TContext, TConfig>` |
+
+For any other combination (for example data + context, or context only), use the full three-parameter types and pass an empty struct (such as `NoContext` or `NoConfig`) for the parts you do not need.
+
+### Example (no inputs)
 
 Define a state:
 
@@ -48,8 +67,35 @@ StateMachineBlueprint blueprint = new StateMachineBuilder()
 Run it:
 
 ```csharp
-StateMachineInstance<NoData, NoContext, NoConfig> instance =
-    StateMachineFactory.CreateInstance(blueprint, default, default, default);
+StateMachine instance = StateMachineFactory.Create(blueprint);
+
+instance.OnLogic();
+```
+
+### Example (data + config)
+
+```csharp
+public struct PlayerData
+{
+    public int Health;
+}
+
+public class AliveState : StateWithConfig<PlayerData, PlayerConfig>
+{
+    protected override void OnLogicInternal(ref PlayerData data, in PlayerConfig config)
+    {
+        data.Health -= config.DamagePerTick;
+    }
+}
+
+StateMachineBlueprintWithConfig<PlayerData, PlayerConfig> blueprint =
+    new StateMachineWithConfigBuilder<PlayerData, PlayerConfig>()
+        .AddState<AliveState>()
+        .SetStartState<AliveState>()
+        .Build();
+
+StateMachineWithConfig<PlayerData, PlayerConfig> instance =
+    StateMachineFactory.Create(blueprint, new PlayerData { Health = 100 }, sharedConfig);
 
 instance.OnLogic();
 ```

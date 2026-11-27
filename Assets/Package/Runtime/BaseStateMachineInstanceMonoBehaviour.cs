@@ -17,9 +17,9 @@ namespace OneLastClick.StateMachine
 
     public abstract class BaseStateMachineInstanceMonoBehaviour<TData, TContext, TConfig> : BaseStateMachineInstanceMonoBehaviour where TData : struct
     {
-        public event StateMachineInstance<TData, TContext, TConfig>.StateChangedEventHandler OnChangedStateEvent;
+        public event StateMachine<TData, TContext, TConfig>.StateChangedEventHandler OnChangedStateEvent;
         
-        private StateMachineInstance<TData, TContext, TConfig> _stateMachineInstance;
+        private StateMachine<TData, TContext, TConfig> _stateMachineInstance;
         protected abstract TContext CreateInitialContext();
         protected abstract TData CreateInitialData();
         protected abstract TConfig CreateInitialConfig();
@@ -43,13 +43,13 @@ namespace OneLastClick.StateMachine
             OnChangedStateEvent?.Invoke(fromState, toState);
         }
 
-        private StateMachineInstance<TData, TContext, TConfig> CreateInternalStateMachineInstance()
+        private StateMachine<TData, TContext, TConfig> CreateInternalStateMachineInstance()
         {
             TContext initialContext = CreateInitialContext();
             TConfig initialConfig = CreateInitialConfig();
             TData initialData = CreateInitialData();
 
-            return StateMachineFactory.CreateInstance(StateMachineBlueprint, initialData, initialContext, initialConfig);
+            return StateMachineFactory.Create(StateMachineBlueprint, initialData, initialContext, initialConfig);
         }
 
         protected virtual void FixedUpdate()

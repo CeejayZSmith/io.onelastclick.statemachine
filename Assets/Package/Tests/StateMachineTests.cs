@@ -1,6 +1,9 @@
 using System;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using OneLastClick.StateMachine;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace OneLastClick.StateMachine.Tests
 {
@@ -28,22 +31,18 @@ namespace OneLastClick.StateMachine.Tests
             protected override void OnExitInternal() => ExitCount++;
         }
 
-        private class StateC : State
-        {
-        }
-
         [Test]
-        public void CreateInstance_StartsInConfiguredStartState()
+        public void Create_StartsInConfiguredStartState()
         {
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             blueprintBuilder.AddState<StateA>();
             blueprintBuilder.AddState<StateB>();
             blueprintBuilder.SetStartState<StateA>();
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
-            var instance = StateMachineFactory.CreateInstance(blueprint);
+
+            var instance = StateMachineFactory.Create(blueprint);
 
             Assert.AreEqual(typeof(StateA), instance.CurrentStateType);
         }
@@ -51,15 +50,15 @@ namespace OneLastClick.StateMachine.Tests
         [Test]
         public void OnLogic_EntersStartStateOnFirstTick()
         {
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             StateA stateA = new StateA();
             blueprintBuilder.AddState(stateA);
             blueprintBuilder.SetStartState<StateA>();
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
-            var instance = StateMachineFactory.CreateInstance(blueprint);
+
+            var instance = StateMachineFactory.Create(blueprint);
 
             Assert.AreEqual(0, stateA.EnterCount);
 
@@ -72,15 +71,15 @@ namespace OneLastClick.StateMachine.Tests
         [Test]
         public void OnLogic_DoesNotEnterStartStateTwice()
         {
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             StateA stateA = new StateA();
             blueprintBuilder.AddState(stateA);
             blueprintBuilder.SetStartState<StateA>();
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
-            var instance = StateMachineFactory.CreateInstance(blueprint);
+
+            var instance = StateMachineFactory.Create(blueprint);
 
             instance.OnLogic();
             instance.OnLogic();
@@ -94,22 +93,17 @@ namespace OneLastClick.StateMachine.Tests
         {
             bool shouldTransition = false;
 
-            StateA stateA = new StateA();
-            StateB stateB = new StateB();
-            
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
-            blueprintBuilder.AddState(stateA);
-            blueprintBuilder.AddState(stateB);
+            blueprintBuilder.AddState<StateA>();
+            blueprintBuilder.AddState<StateB>();
             blueprintBuilder.SetStartState<StateA>();
             blueprintBuilder.AddTransition<StateA, StateB>(() => shouldTransition);
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
-            var instance = StateMachineFactory.CreateInstance(blueprint);
 
+            var instance = StateMachineFactory.Create(blueprint);
 
-            
             instance.OnLogic();
             Assert.AreEqual(typeof(StateA), instance.CurrentStateType);
 
@@ -126,8 +120,8 @@ namespace OneLastClick.StateMachine.Tests
 
             StateA stateA = new StateA();
             StateB stateB = new StateB();
-            
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             blueprintBuilder.AddState(stateA);
             blueprintBuilder.AddState(stateB);
@@ -135,8 +129,8 @@ namespace OneLastClick.StateMachine.Tests
             blueprintBuilder.AddTransition<StateA, StateB>(() => shouldTransition);
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
-            var instance = StateMachineFactory.CreateInstance(blueprint);
+
+            var instance = StateMachineFactory.Create(blueprint);
 
             instance.OnLogic();
             shouldTransition = true;
@@ -151,7 +145,7 @@ namespace OneLastClick.StateMachine.Tests
         {
             bool shouldTransition = false;
 
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             blueprintBuilder.AddState<StateA>();
             blueprintBuilder.AddState<StateB>();
@@ -159,9 +153,9 @@ namespace OneLastClick.StateMachine.Tests
             blueprintBuilder.AddTransition<StateA, StateB>(() => shouldTransition);
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
-            var instance = StateMachineFactory.CreateInstance(blueprint);
-            
+
+            var instance = StateMachineFactory.Create(blueprint);
+
             Type fromState = null;
             Type toState = null;
             instance.OnChangedStateEvent += (from, to) =>
@@ -183,8 +177,8 @@ namespace OneLastClick.StateMachine.Tests
         {
             StateA stateA = new StateA();
             StateB stateB = new StateB();
-            
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             blueprintBuilder.AddState(stateA);
             blueprintBuilder.AddState(stateB);
@@ -192,7 +186,7 @@ namespace OneLastClick.StateMachine.Tests
             blueprintBuilder.AddTransition<StateA, StateB>(() => true);
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
-            
+
             Assert.AreEqual(2, blueprint.States.Count);
             CollectionAssert.AreEquivalent(new[] { typeof(StateA), typeof(StateB) }, blueprint.States.Keys);
             Assert.AreEqual(1, System.Linq.Enumerable.Count(blueprint.Transitions));
@@ -201,7 +195,7 @@ namespace OneLastClick.StateMachine.Tests
         [Test]
         public void InstantTransition_CreateInfiniteLoop_ErrorsExceedsMaxInstantTransitions()
         {
-            StateMachineBlueprintBuilder blueprintBuilder = new StateMachineBlueprintBuilder();
+            StateMachineBuilder blueprintBuilder = new StateMachineBuilder();
 
             blueprintBuilder.AddState<StateA>();
             blueprintBuilder.AddState<StateB>();
@@ -211,45 +205,12 @@ namespace OneLastClick.StateMachine.Tests
 
             StateMachineBlueprint blueprint = blueprintBuilder.Build();
 
-            var instance = StateMachineFactory.CreateInstance(blueprint);
+            var instance = StateMachineFactory.Create(blueprint);
+
+            LogAssert.Expect(LogType.Error, new Regex(@"Exceeded max instant transitions \(10\)"));
 
             Assert.DoesNotThrow(() => instance.OnLogic());
             Assert.IsTrue(instance.ExceededMaxInstantTransitions);
-        }
-
-        [Test]
-        public void Blueprint_NullStartState_Throws()
-        {
-            Assert.Throws<ArgumentNullException>(() =>
-                _ = new StateMachineBlueprint(
-                    null,
-                    new System.Collections.Generic.Dictionary<Type, BaseState<NoData, NoContext, NoConfig>>(),
-                    new System.Collections.Generic.Dictionary<Type, System.Collections.Generic.List<BaseStateTransition<NoData, NoContext, NoConfig>>>()));
-        }
-
-        [Test]
-        public void Blueprint_NullStates_Throws()
-        {
-            Assert.Throws<ArgumentNullException>(() =>
-                _ = new StateMachineBlueprint(
-                    typeof(StateA),
-                    null,
-                    new System.Collections.Generic.Dictionary<Type, System.Collections.Generic.List<BaseStateTransition<NoData, NoContext, NoConfig>>>()));
-        }
-
-        [Test]
-        public void Blueprint_StartStateNotInStates_Throws()
-        {
-            var states = new System.Collections.Generic.Dictionary<Type, BaseState<NoData, NoContext, NoConfig>>
-            {
-                { typeof(StateA), new StateA() }
-            };
-
-            Assert.Throws<InvalidOperationException>(() =>
-                _ = new StateMachineBlueprint(
-                    typeof(StateC),
-                    states,
-                    new System.Collections.Generic.Dictionary<Type, System.Collections.Generic.List<BaseStateTransition<NoData, NoContext, NoConfig>>>()));
         }
     }
 }

@@ -5,15 +5,31 @@ using UnityEngine;
 
 namespace OneLastClick.StateMachine
 {
-    public class StateMachineBlueprintBuilder : StateMachineBlueprintBuilder<NoData, NoContext, NoConfig>
+    public class StateMachineBuilder : StateMachineBuilder<NoData, NoContext, NoConfig>
     {
         public new StateMachineBlueprint Build()
         {
             return new StateMachineBlueprint(_startStateType, _states, _transitions, _metadata);
         }
     }
-    
-    public class StateMachineBlueprintBuilder<TData, TContext, TConfig> where TData : struct
+
+    public class StateMachineBuilder<TData> : StateMachineBuilder<TData, NoContext, NoConfig> where TData : struct
+    {
+        public new StateMachineBlueprint<TData> Build()
+        {
+            return new StateMachineBlueprint<TData>(_startStateType, _states, _transitions, _metadata);
+        }
+    }
+
+    public class StateMachineWithConfigBuilder<TData, TConfig> : StateMachineBuilder<TData, NoContext, TConfig> where TData : struct
+    {
+        public new StateMachineBlueprintWithConfig<TData, TConfig> Build()
+        {
+            return new StateMachineBlueprintWithConfig<TData, TConfig>(_startStateType, _states, _transitions, _metadata);
+        }
+    }
+
+    public class StateMachineBuilder<TData, TContext, TConfig> where TData : struct
     {
         protected readonly Dictionary<Type, BaseState<TData, TContext, TConfig>> _states = new();
         protected readonly Dictionary<Type, List<BaseStateTransition<TData, TContext, TConfig>>> _transitions = new();
@@ -39,7 +55,13 @@ namespace OneLastClick.StateMachine
             }
             
             var type = state.GetType();
-            
+
+            if (_states.ContainsKey(type))
+            {
+                throw new InvalidOperationException(
+                    $"State {type} has already been added to this state machine");
+            }
+
             _states.Add(type, state);
 
             return new StateMetadataBuilder(_metadata, type);

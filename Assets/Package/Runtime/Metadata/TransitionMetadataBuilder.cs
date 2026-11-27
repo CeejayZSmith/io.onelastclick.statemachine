@@ -13,7 +13,7 @@ namespace OneLastClick.StateMachine.Metadata
 
         public TransitionMetadataBuilder WithName(string name)
         {
-            _metadata.SetName(_transition, null);
+            _metadata.SetName(_transition, name);
             return this;
         }
 

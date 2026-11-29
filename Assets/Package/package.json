@@ -12,6 +12,7 @@
     "transitions"
   ],
   "version": "1.0.0",
+  "license": "MIT",
   "unity": "6000.0",
   "description": "A lightweight finite state machine framework for Unity with data/context/config typing, instant transitions, and DOT/Mermaid graph exporting.",
   "documentationUrl": "https://docs.onelastclick.io/packages/state-machine/",

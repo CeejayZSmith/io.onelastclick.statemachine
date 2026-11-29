@@ -56,12 +56,24 @@ public class IdleState : State
 Build a blueprint:
 
 ```csharp
-StateMachineBlueprint blueprint = new StateMachineBuilder()
-    .AddState<IdleState>()
-    .AddState<RunState>()
-    .SetStartState<IdleState>()
-    .AddTransition<IdleState, RunState>(() => Input.GetKey(KeyCode.W))
-    .Build();
+StateMachineBuilder builder = new StateMachineBuilder();
+builder.AddState<IdleState>();
+builder.AddState<RunState>();
+builder.SetStartState<IdleState>();
+builder.AddTransition<IdleState, RunState>(() => Input.GetKey(KeyCode.W));
+
+StateMachineBlueprint blueprint = builder.Build();
+```
+
+`AddState` and `AddTransition` return metadata builders (`StateMetadataBuilder` and `TransitionMetadataBuilder`) rather than the `StateMachineBuilder`, so they are called as separate statements. You can chain `.WithName(...)` / `.WithDescription(...)` on the returned value to annotate states and transitions for graph exporting:
+
+```csharp
+builder.AddState<IdleState>()
+    .WithName("Idle")
+    .WithDescription("Waiting for input");
+
+builder.AddTransition<IdleState, RunState>(() => Input.GetKey(KeyCode.W))
+    .WithName("Start running");
 ```
 
 Run it:
@@ -88,11 +100,12 @@ public class AliveState : StateWithConfig<PlayerData, PlayerConfig>
     }
 }
 
-StateMachineBlueprintWithConfig<PlayerData, PlayerConfig> blueprint =
-    new StateMachineWithConfigBuilder<PlayerData, PlayerConfig>()
-        .AddState<AliveState>()
-        .SetStartState<AliveState>()
-        .Build();
+StateMachineWithConfigBuilder<PlayerData, PlayerConfig> builder =
+    new StateMachineWithConfigBuilder<PlayerData, PlayerConfig>();
+builder.AddState<AliveState>();
+builder.SetStartState<AliveState>();
+
+StateMachineBlueprintWithConfig<PlayerData, PlayerConfig> blueprint = builder.Build();
 
 StateMachineWithConfig<PlayerData, PlayerConfig> instance =
     StateMachineFactory.Create(blueprint, new PlayerData { Health = 100 }, sharedConfig);
